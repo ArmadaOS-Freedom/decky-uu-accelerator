@@ -1,7 +1,7 @@
 import { callable } from "@decky/api";
 
-/** 核心引擎标识（仅支持 FEX）。 */
-export type Engine = "fex";
+/** 官方 Steam Deck 核心的运行方式。 */
+export type Engine = "fex" | "x86_64";
 
 /** 平台探测信息。 */
 export interface PlatformInfo {

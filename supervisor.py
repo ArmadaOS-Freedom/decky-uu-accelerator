@@ -81,8 +81,10 @@ def load_config(path):
         if not isinstance(raw[key], str):
             raise ConfigError("{} must be a string".format(key))
 
-    if raw["engine"] != "fex":
-        raise ConfigError("engine must be 'fex', got: {!r}".format(raw["engine"]))
+    if raw["engine"] not in ("fex", "x86_64"):
+        raise ConfigError("unsupported engine: {!r}".format(raw["engine"]))
+    if raw["engine"] == "x86_64" and prefix:
+        raise ConfigError("x86_64 launch_prefix must be empty")
 
     timeout = raw.get("shutdown_timeout", DEFAULT_SHUTDOWN_TIMEOUT)
     if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or timeout < 0:
@@ -122,7 +124,7 @@ class NoExactKernelProfile(RuntimeError):
 
 # -- kernel cgroup compatibility preflight --------------------------------
 #
-# The FEX/x86 route needs ``xt_cgroup`` loaded before the core starts. We try
+# The Steam Deck core needs ``xt_cgroup`` loaded before the core starts. We try
 # the system ``modprobe`` first and only fall back to a locally bundled module
 # when the host ships none; that bundled module is trusted only after it is
 # proven to match this exact kernel and its bytes match the recorded digest.
@@ -729,6 +731,9 @@ def _ensure_module(
     Every terminal failure carries the probe, system-modprobe and bundled
     reasons together, with rc and stderr where the OS provided them.
     """
+    engine = config.get("engine")
+    if engine not in ("fex", "x86_64"):
+        raise RuntimeError("unsupported engine: {!r}".format(engine))
     if diagnostics is None:
         diagnostics = []
     root = Path(root)
@@ -768,6 +773,12 @@ def _ensure_module(
     system_text = _diagnostic_text(
         diagnostics[modprobe_start:], "modprobe 未提供详细信息"
     )
+
+    if engine == "x86_64":
+        raise RuntimeError(
+            "系统缺少 {} 支持：iptables 探测未通过（{}），系统模块加载失败（{}）"
+            .format(module_name, probe_text, system_text)
+        )
 
     compat = config.get("kernel_compat")
     bundled_start = len(diagnostics)
@@ -863,17 +874,7 @@ def _ensure_module(
 
 
 def ensure_cgroup_support(config, root="/", runner=None, diagnostics=None):
-    """Make ``xt_cgroup`` available before the FEX core is launched.
-
-    Only ``engine == "fex"`` is accepted; anything else is a configuration
-    error. For ``fex`` an already-present ``sys/module/xt_cgroup`` is enough;
-    otherwise the system ``modprobe`` is tried and, only when that fails, a
-    locally bundled module is validated against the running kernel and the
-    recorded ``module_sha256`` digest before ``x_tables`` and ``insmod`` are
-    used. A concurrent load that wins the race is accepted.
-    """
-    if config.get("engine") != "fex":
-        raise RuntimeError("unsupported engine: {!r}".format(config.get("engine")))
+    """Make xt_cgroup available before launching the core."""
     _ensure_module(
         config,
         root,
@@ -886,18 +887,7 @@ def ensure_cgroup_support(config, root="/", runner=None, diagnostics=None):
 
 
 def ensure_nat_support(config, root="/", runner=None, diagnostics=None):
-    """Make ``xt_nat`` available before the FEX core is launched.
-
-    Only ``engine == "fex"`` is accepted; anything else is a configuration
-    error. For ``fex`` an already-present ``sys/module/xt_nat`` is enough;
-    otherwise the system ``modprobe`` is tried and, only when that fails, a
-    locally bundled module is validated against the running kernel and the
-    recorded ``nat_module_sha256`` digest before its dependencies
-    (``x_tables`` and ``nf_nat``, one ``modprobe -a``) and ``insmod`` are used.
-    A concurrent load that wins the race is accepted.
-    """
-    if config.get("engine") != "fex":
-        raise RuntimeError("unsupported engine: {!r}".format(config.get("engine")))
+    """Make xt_nat available before launching the core."""
     _ensure_module(
         config,
         root,
@@ -930,14 +920,11 @@ def _write_startup_error(config, reason):
 def _preflight(config, log):
     """Run the kernel-compat preflight, reporting a failure to log+stderr.
 
-    Only invoked when the launch config actually carries ``kernel_compat``, so
-    legacy standalone configs keep their previous behaviour. Returns ``True``
-    when the run may proceed, ``False`` when the caller must abort before
-    spawning the core; the raw Chinese reason is also left in our own
-    ``startup-error.txt`` so the manager can show it instead of a generic
-    "start failed".
+    Native x86_64 checks the host's networking. FEX also has bundled module
+    fallbacks when kernel_compat is configured. On failure the manager can
+    read the diagnostic from startup-error.txt.
     """
-    if "kernel_compat" not in config:
+    if config.get("engine") != "x86_64" and "kernel_compat" not in config:
         return True
     try:
         ensure_cgroup_support(config, root="/", runner=None)

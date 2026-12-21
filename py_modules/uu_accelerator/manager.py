@@ -36,7 +36,7 @@ from pathlib import Path
 from . import payload
 from .binding import terminal_qr_svg
 from .legacy import OfficialInstall
-from .platform import detect_platform, select_engine
+from .platform import SUPPORTED_ENGINES, detect_platform, select_engine
 from .service import OWNERSHIP_MARKER, UNIT_NAME, build_unit
 
 __all__ = ["Manager"]
@@ -70,8 +70,7 @@ _CORE_PID_NAME = "core.pid"
 # the kernel-compat preflight; it is cleared before every ``systemctl start``.
 STARTUP_ERROR_NAME = "startup-error.txt"
 
-# The bundled xt_cgroup kernel module release dir, always wired into the sole
-# supported (FEX) launch route.
+# Bundled ARM64 network modules used by the FEX launch route.
 _KERNEL_COMPAT_DIR = "armada-7.2.6"
 
 # Payload members exposed from ``run/`` as relative symlinks onto the current
@@ -209,10 +208,8 @@ class Manager:
             return result
 
     def check_updates(self):
-        """Compare the installed route's MD5 with official metadata only."""
+        """Check the official package for the route available on this host."""
         manifest = self._read_manifest()
-        # Always resolve the sole FEX route, so an old native/x86 install can
-        # still check the FEX package for an update.
         choice = select_engine(self._platform(), "auto")
         metadata = self._metadata_fetcher(choice["package_type"])
         md5 = str(metadata.get("md5") or "").lower()
@@ -220,7 +217,7 @@ class Manager:
             update_available = False
         else:
             installed_md5 = str(manifest.get("md5") or "").lower()
-            engine_changed = manifest.get("engine") != "fex"
+            engine_changed = manifest.get("engine") != choice["engine"]
             update_available = engine_changed or md5 != installed_md5
         return {
             "update_available": update_available,
@@ -553,7 +550,8 @@ class Manager:
         never touches the shared payload/download cache, the binding identity or
         unrelated settings.
         """
-        legacy = snapshot.get("engine") not in (None, "fex")
+        previous_engine = snapshot.get("engine")
+        legacy = previous_engine is not None and previous_engine not in SUPPORTED_ENGINES
         candidate_unit = self.unit_path.is_file()
         # Stop the candidate only when a unit exists or is actually live; a
         # pre-unit failure must never stop a unit that was never written.
@@ -593,7 +591,6 @@ class Manager:
             self._unlink_required(self.current_link)
             self._remove_tree_required(self.run_dir)
 
-        legacy = snapshot.get("engine") not in (None, "fex")
         if legacy:
             # Restored a removed native/x86 install: leave it stopped and
             # disabled, with autostart cleared, so it is never re-enabled.
@@ -736,10 +733,10 @@ class Manager:
             "pid_file": str(self.run_dir / _CORE_PID_NAME),
             "log_file": str(self.logs_dir / "core.log"),
         }
-        # The sole supported FEX route always needs the bundled cgroup module.
-        launch["kernel_compat"] = str(
-            self.plugin_dir / "compat" / _KERNEL_COMPAT_DIR
-        )
+        if choice["engine"] == "fex":
+            launch["kernel_compat"] = str(
+                self.plugin_dir / "compat" / _KERNEL_COMPAT_DIR
+            )
         self.logs_dir.mkdir(parents=True, exist_ok=True)
         self._write_json(self.launch_path, launch)
 

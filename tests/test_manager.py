@@ -393,6 +393,34 @@ class ManagerTestCase(unittest.TestCase):
         self.assertNotIn("bound", status["binding"])
         self.assertNotIn("accelerated", status["binding"])
 
+    def test_native_install_update_and_restart(self):
+        self.platform = self.platform_dict(
+            os_id="steamos", is_armada=False, arch="x86_64", fex_path=None,
+            engines=["x86_64"], recommended_engine="x86_64",
+        )
+        self.configure_release("14.9.4")
+        manager = self.make_manager()
+        manifest = manager.install()
+        self.assertEqual(manifest["engine"], "x86_64")
+        launch = json.loads(manager.launch_path.read_text(encoding="utf-8"))
+        self.assertEqual(launch["launch_prefix"], [])
+        self.assertNotIn("kernel_compat", launch)
+        self.assertFalse(manager.check_updates()["update_available"])
+
+        manager.set_autostart(True)
+        manager.stop()
+        manager.start()
+        self.assertTrue(manager.status()["running"])
+
+        self.configure_release("14.9.5")
+        self.assertTrue(manager.check_updates()["update_available"])
+        self.systemctl.fail_start_once.add(UNIT_ID)
+        with self.assertRaises(RuntimeError):
+            manager.install()
+        self.assertEqual(self.install_json(), manifest)
+        self.assertTrue(manager.status()["running"])
+        self.assertIn(UNIT_ID, self.systemctl.enabled)
+
     def test_install_supports_spaced_chinese_and_percent_paths(self):
         self.runtime = self.tmp / "数据 100% dir"
         self.settings = self.tmp / "设置 目录"
