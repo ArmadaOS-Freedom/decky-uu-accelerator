@@ -2,10 +2,10 @@
 
 <p align="center"><a href="README.md">简体中文</a> · <strong>English</strong></p>
 
-<p align="center"><strong>Install, pair, and manage UU acceleration on ArmadaOS</strong></p>
+<p align="center"><strong>Install, pair, and manage UU acceleration in Decky</strong></p>
 
 <p align="center">
-  A Decky plugin for ARM64 handhelds and tablets.<br>
+  A Decky plugin for ArmadaOS ARM64 and x86_64 Linux handhelds.<br>
   Install the official core in Gaming Mode, pair your phone, and select a game or the Steam Store to accelerate.
 </p>
 
@@ -24,7 +24,7 @@
 
 ## About
 
-UU Accelerator brings core installation, phone pairing, and service management into the ArmadaOS Decky panel. It runs NetEase UU's official **Steam Deck core** through the system's existing **FEX** installation and configures networking according to the capabilities available on the device.
+UU Accelerator brings core installation, phone pairing, and service management into the Decky panel. NetEase UU's official **Steam Deck core** runs natively on x86_64 and uses the system's **FEX** installation on ARM64.
 
 The handheld runs the acceleration service. Sign in, choose a game or the Steam Store, select a node, and start acceleration in the **UU主机加速器** mobile app.
 
@@ -35,11 +35,11 @@ The handheld runs the acceleration service. Sign in, choose a game or the Steam 
 
 ## Requirements
 
-- An **ARM64 device** running ArmadaOS or ArmadaOS Freedom, with working Decky Loader and FEX installations.
-- The plugin checks networking at startup and supplies bundled cgroup and DNS forwarding components when they are missing, loading them after compatibility checks pass.
+- An **x86_64 Linux** handheld with Decky Loader, systemd, TUN, iptables, cgroup matching, and DNS DNAT support.
+- An **ARM64 device** running ArmadaOS or ArmadaOS Freedom with Decky Loader and system-provided FEX. The plugin can load bundled cgroup and DNS DNAT modules after verifying kernel compatibility.
 - The **UU主机加速器** mobile app, with the phone and handheld on the same local network when pairing.
 
-Only the **Steam Deck core through FEX** is supported. FEX is supplied by the operating system and is not installed by this plugin. Available games, nodes, and account entitlements are determined by the UU mobile app.
+Available games, nodes, and account entitlements are determined by the UU mobile app.
 
 ## Installation and first use
 

@@ -9,7 +9,7 @@ checks, without executing anything, that:
   under a single top-level ``uu-accelerator/`` directory;
 * ``plugin.json`` declares the exact display name ``UU加速器`` with
   ``api_version == 1`` and ``flags == ["root"]``;
-* ``package.json`` declares name ``uu-accelerator`` and version ``0.4``;
+* ``package.json`` declares name ``uu-accelerator`` and version ``0.5``;
 * no member path contains a vendor/cores/tests/tools/node_modules/cache
   segment;
 * the eight ELF members are the two baseline modules, the two modules of each
@@ -53,7 +53,7 @@ EXPECTED_PLUGIN_NAME = "UU加速器"
 
 # package.json identity.
 EXPECTED_PACKAGE_NAME = "uu-accelerator"
-EXPECTED_VERSION = "0.4"
+EXPECTED_VERSION = "0.5"
 
 # plugin.json identity.
 EXPECTED_API_VERSION = 1

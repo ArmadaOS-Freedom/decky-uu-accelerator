@@ -495,7 +495,7 @@ class SupervisorTestCase(unittest.TestCase):
             "wrapper reported READY=1 for a core that exited before stabilizing",
         )
 
-    def test_load_config_rejects_non_fex_engines(self):
+    def test_load_config_rejects_unsupported_engines(self):
         supervisor = load_supervisor()
         for engine in ("native", "x86", "bogus", ""):
             with self.subTest(engine=engine):
@@ -505,7 +505,7 @@ class SupervisorTestCase(unittest.TestCase):
                 with self.assertRaises(supervisor.ConfigError):
                     supervisor.load_config(str(launch))
 
-    def test_run_refuses_non_fex_without_spawning(self):
+    def test_run_refuses_unsupported_engines_without_spawning(self):
         supervisor = load_supervisor()
         for engine in ("native", "x86", "bogus"):
             with self.subTest(engine=engine):
@@ -518,6 +518,21 @@ class SupervisorTestCase(unittest.TestCase):
                 self.assertEqual(rc, 78)
                 self.assertFalse(self.pid_file.exists())
                 self.assertFalse(self.core_pid_file.exists())
+
+    def test_native_launch_without_fex_runs_network_preflight(self):
+        supervisor = load_supervisor()
+        config = self.launch_config(mode="exit0")
+        config.update(engine="x86_64", launch_prefix=[])
+        launch = self.write_launch(config)
+        parsed = supervisor.load_config(str(launch))
+        self.assertEqual(
+            supervisor.build_command(parsed), [config["executable"], config["config_path"]]
+        )
+        with mock.patch.object(supervisor, "ensure_cgroup_support") as cgroup, \
+             mock.patch.object(supervisor, "ensure_nat_support") as nat:
+            self.assertTrue(supervisor._preflight(parsed, None))
+        cgroup.assert_called_once_with(parsed, root="/", runner=None)
+        nat.assert_called_once_with(parsed, root="/", runner=None)
 
     # -- kernel-compat preflight ------------------------------------------
     def test_preflight_failure_writes_startup_error_and_exits_78(self):

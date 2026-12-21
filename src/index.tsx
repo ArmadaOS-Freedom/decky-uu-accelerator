@@ -26,8 +26,8 @@ import pluginVersion from "../package.json";
 
 const PLUGIN_TITLE = "UU加速器";
 
-/** 唯一核心的固定标签。 */
-const CORE_LABEL = "Steam Deck 核心（FEX 使用）";
+const FEX_CORE_LABEL = "Steam Deck 核心（FEX）";
+const X86_CORE_LABEL = "Steam Deck 核心（x86_64 原生）";
 
 /** 旧版插件核心的展示标签。 */
 const LEGACY_CORE_LABEL = "旧版核心（不再支持）";
@@ -270,9 +270,12 @@ function UuPanel() {
   const busy = !!status?.busy;
   const disabled = !status || pending !== null || busy || updateBusy || !!pollError;
 
-  const canUseFex = engines.includes("fex");
-  const legacyCore = installed && currentEngine !== "fex";
-  const canInstall = !disabled && canUseFex;
+  const hasEngine = engines.length > 0;
+  const currentEngineAvailable = engines.some((engine) => engine === currentEngine);
+  const legacyCore = installed && currentEngine !== "fex" && currentEngine !== "x86_64";
+  const coreLabel = currentEngine === "fex" ? FEX_CORE_LABEL
+    : currentEngine === "x86_64" ? X86_CORE_LABEL : LEGACY_CORE_LABEL;
+  const canInstall = !disabled && hasEngine;
 
   const primaryLabel = installed ? "安装 / 更新核心" : "安装核心";
 
@@ -298,7 +301,7 @@ function UuPanel() {
 
   const onPrimary = () => {
     if (!canInstall) return;
-    runJob(primaryLabel, () => installCore("fex"), true);
+    runJob(primaryLabel, () => installCore("auto"), true);
   };
   const onStart = () => runJob("启动服务", () => startCore());
   const onStop = () => runJob("停止服务", () => stopCore());
@@ -384,7 +387,7 @@ function UuPanel() {
         </PanelSectionRow>
         <PanelSectionRow>
           <div style={rowTextStyle()}>
-            当前运行方式：{!installed ? "未安装" : currentEngine === "fex" ? CORE_LABEL : LEGACY_CORE_LABEL}
+            当前运行方式：{!installed ? "未安装" : coreLabel}
           </div>
         </PanelSectionRow>
         <PanelSectionRow>
@@ -406,15 +409,15 @@ function UuPanel() {
       </PanelSection>
 
       <PanelSection title="操作">
-        {!canUseFex && (
+        {!hasEngine && (
           <PanelSectionRow>
-            <div style={errorStyle}>当前不支持 FEX：需要 ARM64 平台且系统已提供可用的 FEXInterpreter。</div>
+            <div style={errorStyle}>当前平台无法运行核心。需要 x86_64，或具备 FEX 的 ARM64 系统。</div>
           </PanelSectionRow>
         )}
         {legacyCore && (
           <PanelSectionRow>
             <div style={errorStyle}>
-              检测到旧版插件核心，已不再支持；安装 FEX 核心即可替换，绑定身份会保留。停止或卸载核心仍可使用。
+              检测到旧版插件核心，已不再支持；重新安装核心即可替换，绑定身份会保留。停止或卸载核心仍可使用。
             </div>
           </PanelSectionRow>
         )}
@@ -427,7 +430,7 @@ function UuPanel() {
           <ButtonItem
             layout="below"
             onClick={onStart}
-            disabled={disabled || running || !installed || legacyCore || !canUseFex}
+            disabled={disabled || running || !installed || !currentEngineAvailable}
           >
             启动服务
           </ButtonItem>
@@ -441,7 +444,7 @@ function UuPanel() {
           <ButtonItem
             layout="below"
             onClick={() => void onCheckUpdates()}
-            disabled={disabled || !installed || !canUseFex}
+            disabled={disabled || !installed || !hasEngine}
           >
             {updateBusy ? "正在检查…" : "检查更新"}
           </ButtonItem>
@@ -463,7 +466,7 @@ function UuPanel() {
             disabled={
               disabled ||
               !installed ||
-              ((legacyCore || !canUseFex) && !status.autostart)
+              (!currentEngineAvailable && !status.autostart)
             }
           />
         </PanelSectionRow>
@@ -484,7 +487,7 @@ function UuPanel() {
         </PanelSectionRow>
         {legacyCore ? (
           <PanelSectionRow>
-            <div style={errorStyle}>当前为旧版核心，不支持扫码绑定；请安装 FEX 核心替换。</div>
+            <div style={errorStyle}>当前为旧版核心，不支持扫码绑定；请重新安装核心。</div>
           </PanelSectionRow>
         ) : !installed ? (
           <PanelSectionRow>
@@ -541,7 +544,7 @@ function UuPanel() {
               <ButtonItem
                 layout="below"
                 onClick={() => setConfirm("reset")}
-                disabled={disabled || !installed || legacyCore || !canUseFex}
+                disabled={disabled || !installed || !currentEngineAvailable}
               >
                 重置绑定
               </ButtonItem>
@@ -565,7 +568,7 @@ function UuPanel() {
               <ButtonItem
                 layout="below"
                 onClick={confirm === "uninstall" ? onConfirmUninstall : onConfirmReset}
-                disabled={disabled || (confirm === "reset" && (legacyCore || !canUseFex))}
+                disabled={disabled || (confirm === "reset" && !currentEngineAvailable)}
               >
                 确认
               </ButtonItem>

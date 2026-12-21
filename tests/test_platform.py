@@ -211,14 +211,22 @@ class DetectPlatformTests(unittest.TestCase):
         self.assertIsNone(info["fex_path"])
         self.assertIsNone(info["recommended_engine"])
 
-    def test_x86_64_host_has_no_engine(self):
+    def test_x86_64_host_selects_native_engine(self):
         self.pid1(ELF_X86_64)
         self.os_release("steamos")
         info = detect_platform(self.root, "/home/deck", which=self.no_which)
         self.assertEqual(info["arch"], "x86_64")
         self.assertFalse(info["is_armada"])
-        self.assertEqual(info["engines"], [])
-        self.assertIsNone(info["recommended_engine"])
+        self.assertEqual(info["engines"], ["x86_64"])
+        self.assertEqual(info["recommended_engine"], "x86_64")
+        for request in ("auto", "x86_64"):
+            with self.subTest(request=request):
+                self.assertEqual(select_engine(info, request), {
+                    "engine": "x86_64",
+                    "package_type": "steam-deck-plugin-x86_64",
+                    "expected_arch": "x86_64",
+                    "launch_prefix": [],
+                })
 
     def test_falls_back_to_uname_when_pid1_unreadable(self):
         # No /proc/1/exe fixture -> uname is the only remaining source.
@@ -290,7 +298,7 @@ class SelectEngineTests(unittest.TestCase):
         with self.subTest(request="auto-on-x86"), self.assertRaises(ValueError):
             select_engine(pc, "auto")
         arm_no_fex = platform_dict(engines=[], recommended_engine=None, fex_path=None)
-        for request in ("fex", "native", "auto"):
+        for request in ("fex", "x86_64", "native", "auto"):
             with self.subTest(request=request), self.assertRaises(ValueError):
                 select_engine(arm_no_fex, request)
 

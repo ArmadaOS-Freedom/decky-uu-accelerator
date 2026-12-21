@@ -2,10 +2,10 @@
 
 <p align="center"><strong>简体中文</strong> · <a href="README.en.md">English</a></p>
 
-<p align="center"><strong>在 ArmadaOS 上安装、绑定和管理 UU 加速服务</strong></p>
+<p align="center"><strong>在 Decky 中安装、绑定和管理 UU 加速服务</strong></p>
 
 <p align="center">
-  面向 ARM64 掌机和平板的 Decky 插件。<br>
+  支持 ArmadaOS ARM64 和 x86_64 Linux 掌机的 Decky 插件。<br>
   在游戏模式中安装官方核心，手机扫码绑定后即可选择游戏或 Steam 商店加速。
 </p>
 
@@ -24,7 +24,7 @@
 
 ## 关于插件
 
-UU加速器将核心安装、手机绑定和服务管理整合到 ArmadaOS 的 Decky 面板中。插件通过系统已有的 **FEX** 运行网易 UU 官方 **Steam Deck 核心**，并按系统实际网络能力处理运行所需的配置。
+UU加速器将核心安装、手机绑定和服务管理整合到 Decky 面板中。网易 UU 官方 **Steam Deck 核心**在 x86_64 上原生运行，在 ARM64 上通过系统提供的 **FEX** 运行。
 
 掌机负责运行加速服务；登录账号、选择游戏或 Steam 商店、选择节点和开始加速在手机 **UU主机加速器** App 中完成。
 
@@ -35,11 +35,11 @@ UU加速器将核心安装、手机绑定和服务管理整合到 ArmadaOS 的 D
 
 ## 使用要求
 
-- 运行 ArmadaOS 或 ArmadaOS Freedom 的 **ARM64 设备**，已配置可用的 Decky Loader 和 FEX。
-- 插件启动时自动检查网络功能；系统缺少的 cgroup 与 DNS 转发组件由插件随包提供并在兼容检查通过后加载。
+- 安装了 Decky Loader 的 **x86_64 Linux** 掌机，系统需有 systemd、TUN、iptables 以及 cgroup 匹配和 DNS DNAT 支持。
+- 运行 ArmadaOS 或 ArmadaOS Freedom 的 **ARM64 设备**，需要 Decky Loader 和系统提供的 FEX。缺少的 cgroup 和 DNS DNAT 内核模块可在兼容检查通过后从插件包加载。
 - 手机安装 **UU主机加速器** App，绑定时与掌机连接同一局域网。
 
-当前仅支持 **Steam Deck 核心（FEX 使用）**。FEX 由系统提供，插件不负责安装 FEX。游戏、节点和账号权益以手机 UU App 提供的内容为准。
+游戏、节点和账号权益以手机 UU App 提供的内容为准。
 
 ## 安装与首次使用
 

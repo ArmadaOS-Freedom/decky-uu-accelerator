@@ -34,9 +34,8 @@ _FEX_INTERPRETER = "FEXInterpreter"
 _FEX_BINARY = "FEX"
 _ARMADA_FEX_PATH = "usr/bin/FEX"
 
-_ENGINE_SPECS = {
-    "fex": {"package_type": "steam-deck-plugin-x86_64", "expected_arch": "x86_64"},
-}
+SUPPORTED_ENGINES = ("fex", "x86_64")
+_STEAM_DECK_PACKAGE = "steam-deck-plugin-x86_64"
 
 
 def elf_machine(header):
@@ -84,11 +83,11 @@ def detect_platform(root, home, which=None):
         if fex_path is None and is_armada:
             fex_path = _armada_fex_fallback(root)
 
-    if arch == "aarch64" and fex_path:
-        engines = ["fex"]
+    if arch == "x86_64":
+        recommended = "x86_64"
+    elif fex_path:
         recommended = "fex"
     else:
-        engines = []
         recommended = None
 
     legacy_install = _has_legacy_unit(root)
@@ -100,7 +99,7 @@ def detect_platform(root, home, which=None):
         "home": home,
         "fex_path": fex_path,
         "legacy_install": legacy_install,
-        "engines": engines,
+        "engines": [recommended] if recommended else [],
         "recommended_engine": recommended,
     }
 
@@ -108,9 +107,8 @@ def detect_platform(root, home, which=None):
 def select_engine(platform, request="auto", *, allow_legacy_takeover=False):
     """Resolve a requested engine to a concrete package choice.
 
-    Only ``"auto"`` and ``"fex"`` are allowed; the plugin is FEX-only on an
-    ARM64 host with a discovered FEX interpreter. An unavailable or unknown
-    request always raises instead of silently switching to another engine. A
+    The Steam Deck package runs natively on x86_64 and through FEX on ARM64.
+    Explicit engine requests must match the host architecture. A
     preexisting legacy installation is refused by default; the install path
     opts in with ``allow_legacy_takeover=True`` after validating that layout
     through :class:`OfficialInstall`.
@@ -118,29 +116,30 @@ def select_engine(platform, request="auto", *, allow_legacy_takeover=False):
     if platform.get("legacy_install") and not allow_legacy_takeover:
         raise ValueError("检测到已存在的 uuplugin 安装，本插件不会接管或替换它")
 
-    if request not in ("auto", "fex"):
-        raise ValueError("不支持的引擎: {}；本插件仅支持 fex".format(request))
+    if request != "auto" and request not in SUPPORTED_ENGINES:
+        raise ValueError("不支持的引擎: {}".format(request))
 
     arch = platform.get("arch")
-    if arch != "aarch64":
-        raise ValueError("仅在 ARM64 主机上支持 fex 引擎，当前架构: {}".format(arch))
+    if request == "auto":
+        request = "x86_64" if arch == "x86_64" else "fex"
+
+    if request == "x86_64" and arch != "x86_64":
+        raise ValueError("仅在 x86_64 主机上支持原生引擎，当前架构: {}".format(arch))
+    if request == "fex" and arch != "aarch64":
+        raise ValueError("仅在 ARM64 主机上支持 FEX 引擎，当前架构: {}".format(arch))
 
     fex_path = platform.get("fex_path")
-    if not fex_path:
-        raise ValueError("未找到 FEXInterpreter，无法使用 fex 引擎")
+    if request == "fex" and not fex_path:
+        raise ValueError("未找到 FEXInterpreter，无法使用 FEX 引擎")
 
-    engines = list(platform.get("engines") or ())
-    if "fex" not in engines:
-        raise ValueError("引擎 fex 在当前平台不可用")
+    if request not in (platform.get("engines") or ()):
+        raise ValueError("引擎 {} 在当前平台不可用".format(request))
 
-    launch_prefix = [fex_path]
-
-    spec = _ENGINE_SPECS["fex"]
     return {
-        "engine": "fex",
-        "package_type": spec["package_type"],
-        "expected_arch": spec["expected_arch"],
-        "launch_prefix": launch_prefix,
+        "engine": request,
+        "package_type": _STEAM_DECK_PACKAGE,
+        "expected_arch": "x86_64",
+        "launch_prefix": [fex_path] if request == "fex" else [],
     }
 
 
