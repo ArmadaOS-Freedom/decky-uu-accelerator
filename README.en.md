@@ -99,7 +99,7 @@ Record the exact errors shown by the plugin and mobile app. [Open an issue](http
 
 ## Development
 
-Before submitting changes, read the [organization contribution guide](https://github.com/ArmadaOS-Freedom/.github/blob/main/CONTRIBUTING.md) and [this repository’s review and verification instructions](AGENTS.md).
+Before submitting changes, read the [ArmadaOS Freedom contribution guide](https://github.com/ArmadaOS-Freedom/armadaos-freedom/blob/main/CONTRIBUTING.md) and [this repository’s review and verification instructions](https://github.com/ArmadaOS-Freedom/decky-uu-accelerator/blob/main/AGENTS.md).
 
 The frontend is in [`src/`](src/), core installation and service management are in [`py_modules/uu_accelerator/`](py_modules/uu_accelerator/), and network module sources and build notes are in [`compat/armada-7.2.6/`](compat/armada-7.2.6/README.md).
 

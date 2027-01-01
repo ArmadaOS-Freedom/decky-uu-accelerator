@@ -1,6 +1,6 @@
 # UU Accelerator Decky plugin contributor instructions
 
-Read the [organization contribution guide](https://github.com/ArmadaOS-Freedom/.github/blob/main/CONTRIBUTING.md). Report concrete problems in this repository’s Issues. Use [ArmadaOS Freedom Discussions](https://github.com/ArmadaOS-Freedom/armadaos-freedom/discussions) for general questions and early ideas.
+Read the [ArmadaOS Freedom contribution guide](https://github.com/ArmadaOS-Freedom/armadaos-freedom/blob/main/CONTRIBUTING.md). Report concrete problems in this repository’s Issues. Use [ArmadaOS Freedom Discussions](https://github.com/ArmadaOS-Freedom/armadaos-freedom/discussions) for general questions and early ideas.
 
 ## Before handoff
 
@@ -17,7 +17,7 @@ Inspect the complete diff, new files and public material before handing work to 
 
 ## Repository layout
 
-- Keep the Decky frontend in `src/`, the Python backend in `py_modules/uu_accelerator/` and verification in `tests/` and `tools/`.
+- Keep the Decky frontend in `src/` and backend modules in `py_modules/uu_accelerator/`. Keep the Decky entry point `main.py`, `supervisor.py` and `kernel_abi.py` at the repository root for loading and packaging. Use `tests/` and `tools/` for verification.
 - Keep compatibility components and their notices in `compat/`. Preserve the documented boundary for the separately distributed official core.
 
 ## Verification

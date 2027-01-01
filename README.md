@@ -99,7 +99,7 @@ UU加速器将核心安装、手机绑定和服务管理整合到 Decky 面板�
 
 ## 开发
 
-提交改动前请阅读[组织贡献指南](https://github.com/ArmadaOS-Freedom/.github/blob/main/CONTRIBUTING.zh-CN.md)和[本仓自审与验证指引](AGENTS.md)。
+提交改动前请阅读[ArmadaOS Freedom 贡献指南](https://github.com/ArmadaOS-Freedom/armadaos-freedom/blob/main/CONTRIBUTING.zh-CN.md)和[本仓自审与验证指引](https://github.com/ArmadaOS-Freedom/decky-uu-accelerator/blob/main/AGENTS.md)。
 
 前端位于 [`src/`](src/)，核心安装与服务管理位于 [`py_modules/uu_accelerator/`](py_modules/uu_accelerator/)，网络兼容模块的来源与构建说明见 [`compat/armada-7.2.6/`](compat/armada-7.2.6/README.md)。
 
